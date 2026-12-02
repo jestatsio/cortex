@@ -1,0 +1,4 @@
+page/status.json
+page/voices/
+__pycache__/
+*.bak-*

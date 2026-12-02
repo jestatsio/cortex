@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="18%" r="75%">
+      <stop offset="0%" stop-color="#e0a458" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#e0a458" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#e0a458" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0a0c0f"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g transform="translate(508 96) scale(2.875)" color="#e0a458">
+    <path d="M47.8 19.7 A20 20 0 1 0 47.8 44.3" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="6" fill="currentColor"/>
+  </g>
+  <text x="600" y="408" text-anchor="middle" font-family="Space Grotesk" font-weight="600" font-size="98" fill="#ece9e3" letter-spacing="-1">Cortex</text>
+  <text x="600" y="472" text-anchor="middle" font-family="Space Grotesk" font-weight="500" font-size="35" fill="#9aa1ab">Local LLM and model inference engine.</text>
+  <text x="600" y="560" text-anchor="middle" font-family="Space Grotesk" font-weight="500" font-size="20" fill="#7d8590" letter-spacing="6">MAC STUDIO &#183; M5 ULTRA &#183; 512 GB</text>
+</svg>

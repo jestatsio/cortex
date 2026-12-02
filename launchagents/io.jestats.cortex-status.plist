@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.jestats.cortex-status</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/Users/erichare/.local/share/cortex-page/status_probe.py</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>240</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/erichare/Library/Logs/cortex-status.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/erichare/Library/Logs/cortex-status.log</string>
+</dict>
+</plist>

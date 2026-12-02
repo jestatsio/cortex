@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex — local LLM and model inference engine</title>
+<meta name="description" content="Cortex is a local LLM and model inference engine. A personal, key-gated API on an Apple M5 Ultra Mac Studio with 512 GB of memory. Chat, images, embeddings, reranking, speech and transcription.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cortex.jestats.io/">
+<meta property="og:title" content="Cortex — local LLM and model inference engine">
+<meta property="og:description" content="A personal, key-gated API on an Apple M5 Ultra Mac Studio with 512 GB of memory. Chat, images, embeddings, reranking, speech and transcription.">
+<meta property="og:image" content="https://cortex.jestats.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cortex — local LLM and model inference engine">
+<meta name="twitter:description" content="A personal, key-gated API on an Apple M5 Ultra Mac Studio with 512 GB of memory. Chat, images, embeddings, reranking, speech and transcription.">
+<meta name="twitter:image" content="https://cortex.jestats.io/og-image.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23e0a458%22%2F%3E%3Cg%20transform%3D%22translate%288%208%29%20scale%280.75%29%22%20color%3D%22%23171208%22%3E%3Cpath%20d%3D%22M47.8%2019.7%20A20%2020%200%201%200%2047.8%2044.3%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%226%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var t = "dark";
+    try {
+      t = localStorage.getItem("cortex-theme") ||
+        (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    } catch (e) {}
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root, :root[data-theme="dark"] {
+    --bg: #0a0c0f;
+    --bg-glow: rgba(224, 164, 88, 0.07);
+    --panel: #12151b;
+    --panel-edge: #232833;
+    --text: #ece9e3;
+    --muted: #9aa1ab;
+    --accent: #e0a458;
+    --accent-ink: #171208;
+    --green: #7fb069;
+    --accent2: #6ea8e1;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --side-bg: linear-gradient(180deg, #0d1015 0%, #0a0c0f 100%);
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f3ec;
+    --bg-glow: rgba(181, 126, 40, 0.10);
+    --panel: #fffdf8;
+    --panel-edge: #e2dac8;
+    --text: #1d1a15;
+    --muted: #6f695c;
+    --accent: #a8741f;
+    --accent-ink: #ffffff;
+    --green: #4c7a3f;
+    --accent2: #2f6db3;
+    --shadow: 0 10px 26px rgba(90, 70, 30, 0.10);
+    --side-bg: linear-gradient(180deg, #efe9db 0%, #f6f3ec 100%);
+    --code-bg: #efe9db;
+    --code-text: #2b2519;
+    --code-edge: #ddd2ba;
+  }
+  :root {
+    --code-bg: #0d1015;
+    --code-text: #e8e6e1;
+    --code-edge: #232833;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --disp: "Space Grotesk", var(--sans);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 17.5px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(720px 420px at 18% -6%, var(--bg-glow), transparent 70%);
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  .layout {
+    display: grid; grid-template-columns: 360px 1fr;
+    max-width: 1280px; margin: 0 auto; align-items: start; position: relative;
+  }
+
+  /* ---------- sticky sidebar ---------- */
+  aside {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    display: flex; flex-direction: column;
+    padding: 44px 36px 32px 32px;
+    border-right: 1px solid var(--panel-edge);
+    background: var(--side-bg);
+    scrollbar-width: thin; scrollbar-color: var(--panel-edge) transparent;
+  }
+  aside::-webkit-scrollbar { width: 6px; }
+  aside::-webkit-scrollbar-thumb { background: var(--panel-edge); border-radius: 3px; }
+  aside::-webkit-scrollbar-track { background: transparent; }
+  .side-top { display: flex; align-items: center; justify-content: space-between; }
+  .wm-mark { width: 17px; height: 17px; color: var(--accent); vertical-align: -3px; margin-right: 7px; }
+  .wordmark {
+    font-family: var(--disp); font-size: 13px; letter-spacing: 0.34em;
+    text-transform: uppercase; color: var(--accent); margin: 0; font-weight: 600;
+  }
+  .theme-toggle {
+    background: var(--panel); color: var(--muted);
+    border: 1px solid var(--panel-edge); border-radius: 999px;
+    font-family: var(--sans); font-size: 12.5px; padding: 5px 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .theme-toggle:hover { color: var(--text); border-color: var(--accent); }
+  .theme-toggle .glyph { font-size: 14px; line-height: 1; }
+  aside h1 {
+    font-family: var(--disp); font-weight: 700; letter-spacing: -0.01em;
+    font-size: 58px; line-height: 1.02; margin: 18px 0 8px;
+  }
+  .strapline {
+    font-family: var(--disp); font-size: 19.5px; font-weight: 500;
+    color: var(--accent); margin: 0 0 14px;
+  }
+  .lede { color: var(--muted); font-size: 17px; margin: 0 0 26px; }
+  .specs { margin: 0 0 26px; }
+  .specs .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 7px 0; border-bottom: 1px solid var(--panel-edge);
+  }
+  .specs .row:first-child { border-top: 1px solid var(--panel-edge); }
+  .specs .k { color: var(--muted); font-size: 14.5px; }
+  .specs .v { font-family: var(--disp); font-size: 18px; font-weight: 500; }
+  nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 24px; }
+  nav a {
+    color: var(--muted); font-size: 15.5px; padding: 5px 8px; border-radius: 6px;
+  }
+  nav a:hover { color: var(--text); background: var(--panel); text-decoration: none; }
+  nav a .num { color: var(--accent); font-size: 12px; margin-right: 10px; letter-spacing: 0.08em; }
+  .side-foot { margin-top: auto; color: var(--muted); font-size: 14px; }
+  .side-foot p { margin: 0; }
+
+  /* ---------- scrolling content ---------- */
+  .content { padding: 48px 48px 96px; min-width: 0; }
+  h2 {
+    font-family: var(--disp); font-size: 14px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 56px 0 18px; font-weight: 600; scroll-margin-top: 24px;
+  }
+  section:first-of-type h2 { margin-top: 40px; }
+  h2 .num { color: var(--accent); margin-right: 10px; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  code { font-family: var(--mono); font-size: 0.92em; }
+  .codeblock {
+    position: relative; background: var(--code-bg);
+    border: 1px solid var(--code-edge); border-radius: 12px;
+    padding: 16px 52px 16px 18px; margin: 0 0 14px; overflow-x: auto;
+  }
+  .codeblock pre {
+    margin: 0; font-family: var(--mono); font-size: 14px; line-height: 1.6;
+    white-space: pre; color: var(--code-text);
+  }
+  .copy {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--panel); color: var(--muted);
+    border: 1px solid var(--code-edge); border-radius: 6px;
+    font-family: var(--sans); font-size: 12px; padding: 4px 10px; cursor: pointer;
+  }
+  .copy:hover { color: var(--text); border-color: var(--accent); }
+
+  /* diagram */
+  .diagram {
+    display: flex; align-items: flex-start; justify-content: space-around;
+    gap: 18px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--panel-edge);
+    border-radius: 14px; padding: 30px 26px 24px; box-shadow: var(--shadow);
+  }
+  .d-stop { text-align: center; }
+  .d-icons {
+    display: flex; gap: 16px; justify-content: center; align-items: center;
+    height: 24px;
+  }
+  .d-icons svg { width: 22px; height: 22px; }
+  .d-hubmain {
+    font-family: var(--disp); font-weight: 600; font-size: 20px;
+    color: var(--accent); line-height: 24px; height: 24px;
+  }
+  .d-cap {
+    margin-top: 12px; font-size: 12.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); white-space: nowrap;
+  }
+  .d-arrow { color: var(--muted); font-size: 19px; line-height: 24px; flex: 0 0 auto; }
+  .d-ico { fill: var(--text); display: block; }
+  .d-ico.claude-ico { fill: #d97757; }
+  .d-ico.logoraw { fill: none; }
+
+  /* tool cards */
+  .cards { display: grid; gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--panel-edge);
+    border-radius: 14px; padding: 22px 22px 8px; box-shadow: var(--shadow);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .card h3 { margin: 0; font-family: var(--disp); font-size: 21px; font-weight: 600; }
+  .card .what { color: var(--muted); margin: 0 0 14px; font-size: 16.5px; }
+  .logo-tile {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    background: var(--code-bg); border: 1px solid var(--code-edge);
+    border-radius: 11px; display: flex; align-items: center; justify-content: center;
+  }
+  .logo-tile svg { width: 24px; height: 24px; fill: var(--code-text); display: block; }
+  .logo-tile svg.logoraw { fill: none; }
+  .logo-tile svg.claude-mark { fill: #d97757; }
+  .logo-tile .claw { font-size: 22px; line-height: 1; }
+  .chip {
+    width: 30px; height: 30px; flex: 0 0 30px;
+    background: var(--code-bg); border: 1px solid var(--code-edge);
+    border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    vertical-align: middle;
+  }
+  .chip svg { width: 17px; height: 17px; fill: var(--code-text); display: block; }
+  .chip .mono-letter {
+    font-family: var(--disp); font-size: 13.5px; font-weight: 600;
+    color: var(--accent); line-height: 1;
+  }
+  details { margin: 2px 0 14px; }
+  summary { color: var(--muted); cursor: pointer; font-size: 15px; }
+  summary:hover { color: var(--text); }
+  details .codeblock { margin-top: 10px; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 16.5px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--panel-edge); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  td.model { font-family: var(--mono); font-size: 14.5px; white-space: nowrap; }
+  td.path { font-family: var(--mono); font-size: 14.5px; white-space: nowrap; }
+  td:last-child { color: var(--muted); }
+  td .chip { margin-right: 10px; }
+  .ctxbar { height: 4px; background: var(--panel-edge); border-radius: 2px; margin-top: 6px; width: 110px; }
+  .ctxbar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  .method {
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    border: 1px solid var(--panel-edge); border-radius: 5px; padding: 1px 6px;
+  }
+  .pending {
+    font-size: 11.5px; color: var(--accent); border: 1px solid var(--panel-edge);
+    border-radius: 20px; padding: 1px 8px; margin-left: 8px; white-space: nowrap;
+  }
+
+  /* response sample */
+  .response-head {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 13px; margin-bottom: 8px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: 0 0 9px; }
+  .livestatus { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--muted); margin: -6px 0 26px; }
+  .subhead { font-family: var(--disp); font-size: 19px; font-weight: 600; margin: 30px 0 6px; }
+  .tryit { border: 1px solid var(--panel-edge); background: var(--panel); border-radius: 12px; padding: 20px; margin: 20px 0 26px; }
+  .tryit label { display: block; font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  .tryit input, .tryit select { display: block; width: 100%; margin-top: 5px; padding: 9px 11px; font: inherit; font-size: 15.5px; color: var(--code-text); background: var(--code-bg); border: 1px solid var(--code-edge); border-radius: 8px; }
+  .tryit button { font: inherit; font-weight: 600; font-size: 15.5px; padding: 9px 22px; border-radius: 8px; border: 1px solid var(--panel-edge); background: var(--accent); color: #171208; cursor: pointer; }
+  .tryit button[disabled] { opacity: 0.55; cursor: wait; }
+  .tryit .codeblock { margin: 14px 0 0; }
+  .voice { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 7px 0; border-bottom: 1px solid var(--panel-edge); }
+  .voice .vid { font-family: var(--mono); font-size: 14px; min-width: 104px; }
+  .voice .vdesc { color: var(--muted); font-size: 14.5px; min-width: 170px; }
+  .voice audio { height: 34px; max-width: 260px; }
+
+
+  footer {
+    margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--panel-edge);
+    color: var(--muted); font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+    aside {
+      position: static; height: auto; overflow: visible;
+      border-right: none; border-bottom: 1px solid var(--panel-edge);
+      padding: 36px 24px 28px;
+    }
+    aside h1 { font-size: 42px; }
+    nav { flex-direction: row; flex-wrap: wrap; }
+    .content { padding: 32px 24px 80px; }
+    .diagram { flex-direction: column; align-items: center; }
+    .d-arrow { transform: rotate(90deg); align-self: center; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside>
+    <div class="side-top">
+      <p class="wordmark"><svg class="wm-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M47.8 19.7 A20 20 0 1 0 47.8 44.3" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="currentColor"/></svg>Cortex</p>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark and light mode">
+        <span class="glyph" id="theme-glyph">&#9789;</span><span id="theme-label">Light</span>
+      </button>
+    </div>
+    <h1>Cortex</h1>
+    <p class="strapline">Local LLM and model inference engine.</p>
+    <p class="lede">Chat, images, embeddings, reranking, speech and transcription
+    from one address. OpenAI and Anthropic compatible. Everything runs on one Mac
+    Studio, and the only thing you need is an API key.</p>
+    <div class="specs">
+      <div class="row"><span class="k">Chip</span><span class="v">Apple M5 Ultra</span></div>
+      <div class="row"><span class="k">Memory</span><span class="v">512 GB unified</span></div>
+      <div class="row"><span class="k">GPU cores</span><span class="v">80</span></div>
+      <div class="row"><span class="k">Storage</span><span class="v">8 TB</span></div>
+      <div class="row"><span class="k">Default context</span><span class="v">1M tokens</span></div>
+      <div class="row"><span class="k">Speed, measured</span><span class="v">120 tok/s</span></div>
+      <div class="row"><span class="k">Models loaded</span><span class="v">6 at once</span></div>
+    </div>
+    <p class="livestatus"><span class="dot" id="ls-dot"></span><span id="ls-text">Checking live status...</span></p>
+    <nav>
+      <a href="#basics"><span class="num">01</span>The basics</a>
+      <a href="#connect"><span class="num">02</span>Connect a tool</a>
+      <a href="#models"><span class="num">03</span>Models</a>
+      <a href="#endpoints"><span class="num">04</span>Endpoints</a>
+      <a href="#examples"><span class="num">05</span>Call it directly</a>
+      <a href="#agents"><span class="num">06</span>For agents</a>
+      <a href="#notes"><span class="num">07</span>Notes</a>
+    </nav>
+    <div class="side-foot">
+      <p>No queue, no shared tenancy, no per-token bill. Your key talks straight to the metal.</p>
+    </div>
+  </aside>
+
+  <div class="content">
+
+    <div class="diagram" aria-label="How Cortex fits together">
+      <div class="d-stop">
+        <div class="d-icons">%%D_PI%% %%D_KNOT%% %%D_CLAUDE%% %%D_OPENCODE%%</div>
+        <div class="d-cap">Your tools</div>
+      </div>
+      <div class="d-arrow">&rarr;</div>
+      <div class="d-stop">
+        <div class="d-hubmain">cortex.jestats.io</div>
+        <div class="d-cap">One key &middot; every protocol</div>
+      </div>
+      <div class="d-arrow">&rarr;</div>
+      <div class="d-stop">
+        <div class="d-icons">%%D_APPLE%% %%D_QWEN%% %%D_META%% %%D_KNOT%%</div>
+        <div class="d-cap">Mac Studio &middot; M5 Ultra &middot; 512 GB</div>
+      </div>
+    </div>
+
+    <section>
+      <h2 id="basics"><span class="num">01</span>The basics</h2>
+      <p>Base URL, for any OpenAI-compatible client:</p>
+      <div class="codeblock"><pre>https://cortex.jestats.io/v1</pre><button class="copy" type="button">Copy</button></div>
+      <p class="muted">Send your key as a bearer token,
+      <code>Authorization: Bearer &lt;your-key&gt;</code>. The same key works on the
+      Anthropic messages API, where the base URL is
+      <code>https://cortex.jestats.io</code> and the key goes in the
+      <code>x-api-key</code> header or as a bearer token. Keys are personal. If you
+      do not have one, ask Eric.</p>
+    </section>
+
+    <section>
+      <h2 id="connect"><span class="num">02</span>Connect a tool</h2>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-head"><span class="logo-tile">%%PI%%</span><h3>Pi</h3></div>
+          <p class="what">One command. It adds Cortex to Pi and makes Inkling 2 Mini the default model. Your key is asked for once, and anything it replaces is backed up next to the original.</p>
+          <div class="codeblock"><pre>curl -fsSL https://cortex.jestats.io/pi.sh | sh</pre><button class="copy" type="button">Copy</button></div>
+          <details>
+            <summary>Prefer to do it by hand?</summary>
+            <div class="codeblock"><pre>{
+  "providers": {
+    "cortex": {
+      "name": "Cortex",
+      "baseUrl": "https://cortex.jestats.io/v1",
+      "apiKey": "PASTE-YOUR-KEY-HERE",
+      "api": "openai-completions",
+      "models": [
+        { "id": "Inkling-2-Mini-oQ4e-mtp", "name": "Inkling 2 Mini", "contextWindow": 1048576 },
+        { "id": "qwen3.8-27b", "name": "Qwen 3.8 27B", "contextWindow": 262144 }
+      ]
+    }
+  }
+}</pre><button class="copy" type="button">Copy</button></div>
+            <p class="muted">Save that as <code>~/.pi/agent/models.json</code>, then in Pi type <code>/model</code> and pick Inkling 2 Mini.</p>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="logo-tile">%%OPENAI%%</span><h3>Codex</h3></div>
+          <p class="what">One command. It adds a Cortex provider to Codex over the responses protocol, and puts your key in <code>~/.zshrc</code> where Codex looks for it. An existing default provider is left alone.</p>
+          <div class="codeblock"><pre>curl -fsSL https://cortex.jestats.io/codex.sh | sh</pre><button class="copy" type="button">Copy</button></div>
+          <details>
+            <summary>Prefer to do it by hand?</summary>
+            <div class="codeblock"><pre>model = "Inkling-2-Mini-oQ4e-mtp"
+model_provider = "cortex"
+
+[model_providers.cortex]
+name = "Cortex"
+base_url = "https://cortex.jestats.io/v1"
+wire_api = "responses"
+env_key = "CORTEX_API_KEY"</pre><button class="copy" type="button">Copy</button></div>
+            <p class="muted">Save that as <code>~/.codex/config.toml</code>, add
+            <code>export CORTEX_API_KEY=&lt;your-key&gt;</code> to <code>~/.zshrc</code>,
+            and open a fresh terminal. A warning that Codex has no metadata for the model name is harmless.</p>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="logo-tile">%%CLAUDE%%</span><h3>Claude Code</h3></div>
+          <p class="what">One command. It points Claude Code at the Anthropic-compatible endpoint on Cortex by writing three lines into the env block of <code>~/.claude/settings.json</code>.</p>
+          <div class="codeblock"><pre>curl -fsSL https://cortex.jestats.io/claude.sh | sh</pre><button class="copy" type="button">Copy</button></div>
+          <details>
+            <summary>Prefer to do it by hand?</summary>
+            <div class="codeblock"><pre>{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://cortex.jestats.io",
+    "ANTHROPIC_AUTH_TOKEN": "PASTE-YOUR-KEY-HERE",
+    "ANTHROPIC_MODEL": "Inkling-2-Mini-oQ4e-mtp"
+  }
+}</pre><button class="copy" type="button">Copy</button></div>
+            <p class="muted">Merge that into <code>~/.claude/settings.json</code>, then run <code>claude</code>.</p>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="logo-tile">%%OPENCODE%%</span><h3>OpenCode</h3></div>
+          <p class="what">One command. It adds Cortex as a provider in <code>~/.config/opencode/opencode.json</code> and makes Inkling 2 Mini the default model, unless you already have one. The config only references your key as an environment variable. The key itself goes into <code>~/.zshrc</code>.</p>
+          <div class="codeblock"><pre>curl -fsSL https://cortex.jestats.io/opencode.sh | sh</pre><button class="copy" type="button">Copy</button></div>
+          <details>
+            <summary>Prefer to do it by hand?</summary>
+            <div class="codeblock"><pre>{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "cortex/Inkling-2-Mini-oQ4e-mtp",
+  "provider": {
+    "cortex": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Cortex",
+      "options": {
+        "baseURL": "https://cortex.jestats.io/v1",
+        "apiKey": "{env:CORTEX_API_KEY}"
+      },
+      "models": {
+        "Inkling-2-Mini-oQ4e-mtp": { "name": "Inkling 2 Mini" },
+        "qwen3.8-27b": { "name": "Qwen 3.8 27B" }
+      }
+    }
+  }
+}</pre><button class="copy" type="button">Copy</button></div>
+            <p class="muted">Save that as <code>~/.config/opencode/opencode.json</code>, add
+            <code>export CORTEX_API_KEY=&lt;your-key&gt;</code> to <code>~/.zshrc</code>,
+            and open a fresh terminal.</p>
+          </details>
+        </div>
+
+
+      </div>
+    </section>
+
+    <section>
+      <h2 id="models"><span class="num">03</span>Models</h2>
+      <table>
+        <tr><th></th><th>Model</th><th>Context</th><th>Use it for</th></tr>
+        <tr><td><span class="chip"><span class="mono-letter">In</span></span></td><td class="model">Inkling-2-Mini-oQ4e-mtp</td><td>1M tokens<div class="ctxbar"><span style="width:100%"></span></div></td><td>The default. Chat and coding.</td></tr>
+        <tr><td><span class="chip">%%QWEN%%</span></td><td class="model">qwen3.8-27b</td><td>256K tokens<div class="ctxbar"><span style="width:25%"></span></div></td><td>A larger Qwen for chat.</td></tr>
+        <tr><td><span class="chip"><span class="mono-letter">B</span></span></td><td class="model">bge-m3</td><td>8K tokens<div class="ctxbar"><span style="width:2%"></span></div></td><td>Embeddings, 1024 dimensions.</td></tr>
+        <tr><td><span class="chip"><span class="mono-letter">B</span></span></td><td class="model">bge-reranker-v2-m3</td><td></td><td>Reranking.</td></tr>
+        <tr><td><span class="chip">%%OPENAI%%</span></td><td class="model">whisper-large-v3-turbo-local</td><td></td><td>Speech to text.</td></tr>
+        <tr><td><span class="chip"><span class="mono-letter">K</span></span></td><td class="model">Kokoro-82M-bf16</td><td></td><td>Text to speech.</td></tr>
+        <tr><td><span class="chip"><span class="mono-letter">Z</span></span></td><td class="model">z-image-turbo</td><td></td><td>Image generation.</td></tr>
+        <tr><td><span class="chip"><span class="mono-letter">F</span></span></td><td class="model">flux.1-schnell</td><td></td><td>Image generation, sharper.<span class="pending">license pending</span></td></tr>
+      </table>
+      <p class="muted">Model IDs are case sensitive and must match exactly. A key
+      can be scoped to a subset of these models. If a model returns an
+      authorization error while others work, your key is probably not scoped for
+      that one.</p>
+      <h3 class="subhead">Voices for text to speech</h3>
+      <p class="muted">Kokoro comes with more voices than the default. Every sample
+      below says the same sentence. Pass the voice ID as the <code>voice</code> field
+      of a speech call.</p>
+      <div class="voice"><span class="vid">af_heart</span><span class="vdesc">American, female, the default</span><audio controls preload="none" src="/voices/af_heart.mp3"></audio></div>
+      <div class="voice"><span class="vid">af_bella</span><span class="vdesc">American, female</span><audio controls preload="none" src="/voices/af_bella.mp3"></audio></div>
+      <div class="voice"><span class="vid">af_nicole</span><span class="vdesc">American, female</span><audio controls preload="none" src="/voices/af_nicole.mp3"></audio></div>
+      <div class="voice"><span class="vid">af_sarah</span><span class="vdesc">American, female</span><audio controls preload="none" src="/voices/af_sarah.mp3"></audio></div>
+      <div class="voice"><span class="vid">am_adam</span><span class="vdesc">American, male</span><audio controls preload="none" src="/voices/am_adam.mp3"></audio></div>
+      <div class="voice"><span class="vid">am_michael</span><span class="vdesc">American, male</span><audio controls preload="none" src="/voices/am_michael.mp3"></audio></div>
+      <div class="voice"><span class="vid">am_liam</span><span class="vdesc">American, male</span><audio controls preload="none" src="/voices/am_liam.mp3"></audio></div>
+      <div class="voice"><span class="vid">bf_emma</span><span class="vdesc">British, female</span><audio controls preload="none" src="/voices/bf_emma.mp3"></audio></div>
+      <div class="voice"><span class="vid">bf_lily</span><span class="vdesc">British, female</span><audio controls preload="none" src="/voices/bf_lily.mp3"></audio></div>
+      <div class="voice"><span class="vid">bm_daniel</span><span class="vdesc">British, male</span><audio controls preload="none" src="/voices/bm_daniel.mp3"></audio></div>
+      <div class="voice"><span class="vid">bm_george</span><span class="vdesc">British, male</span><audio controls preload="none" src="/voices/bm_george.mp3"></audio></div>
+    </section>
+
+    <section>
+      <h2 id="endpoints"><span class="num">04</span>Endpoints</h2>
+      <table>
+        <tr><th>Method</th><th>Path</th><th>What it does</th></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/chat/completions</td><td>Chat, OpenAI shape. Streaming works.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/responses</td><td>Responses API, the protocol Codex speaks.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/messages</td><td>Messages API, Anthropic shape.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/completions</td><td>Plain text completions.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/embeddings</td><td>Vectors from bge-m3.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/rerank</td><td>Rerank documents against a query.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/images/generations</td><td>Image generation. One image at a time.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/audio/transcriptions</td><td>Speech to text with Whisper.</td></tr>
+        <tr><td><span class="method">POST</span></td><td class="path">/v1/audio/speech</td><td>Text to speech.</td></tr>
+        <tr><td><span class="method">GET</span></td><td class="path">/v1/models</td><td>The models your key can use.</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2 id="examples"><span class="num">05</span>Call it directly</h2>
+      <div class="tryit">
+        <p style="margin: 0 0 12px"><strong>Try it in the browser.</strong> Paste your key, ask a question, and the answer comes straight from the Studio.</p>
+        <label>API key<input type="password" id="ti-key" placeholder="Paste your API key" autocomplete="off" spellcheck="false"></label>
+        <label>Model<select id="ti-model"><option value="Inkling-2-Mini-oQ4e-mtp">Inkling-2-Mini-oQ4e-mtp</option><option value="qwen3.8-27b">qwen3.8-27b</option></select></label>
+        <label>Message<input type="text" id="ti-msg" placeholder="Say hello in one short sentence."></label>
+        <button type="button" id="ti-send">Send</button>
+        <div class="codeblock" id="ti-out-wrap" hidden><pre id="ti-out"></pre></div>
+        <p class="muted" style="margin: 12px 0 0">Your key stays in this page. It goes only to cortex.jestats.io with your message, and nothing is stored.</p>
+      </div>
+      <p>Chat, with curl:</p>
+      <div class="codeblock"><pre>curl https://cortex.jestats.io/v1/chat/completions \
+  -H "Authorization: Bearer $CORTEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Inkling-2-Mini-oQ4e-mtp",
+    "messages": [{"role": "user", "content": "Say hello in one short sentence."}]
+  }'</pre><button class="copy" type="button">Copy</button></div>
+      <div class="response-head"><span class="dot"></span><span>200 OK, and the answer comes back like this</span></div>
+      <div class="codeblock"><pre>{
+  "object": "chat.completion",
+  "model": "Inkling-2-Mini-oQ4e-mtp",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "assistant", "content": "Hello." },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 14, "completion_tokens": 2, "total_tokens": 16 }
+}</pre><button class="copy" type="button">Copy</button></div>
+      <p>Chat, from Python:</p>
+      <div class="codeblock"><pre>from openai import OpenAI
+
+client = OpenAI(base_url="https://cortex.jestats.io/v1", api_key="&lt;your-key&gt;")
+
+reply = client.chat.completions.create(
+    model="Inkling-2-Mini-oQ4e-mtp",
+    messages=[{"role": "user", "content": "Say hello in one short sentence."}],
+)
+print(reply.choices[0].message.content)</pre><button class="copy" type="button">Copy</button></div>
+      <p>Embeddings, with curl:</p>
+      <div class="codeblock"><pre>curl https://cortex.jestats.io/v1/embeddings \
+  -H "Authorization: Bearer $CORTEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "model": "bge-m3", "input": "a sentence to embed" }'</pre><button class="copy" type="button">Copy</button></div>
+      <p>Reranking, with curl:</p>
+      <div class="codeblock"><pre>curl https://cortex.jestats.io/v1/rerank \
+  -H "Authorization: Bearer $CORTEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "bge-reranker-v2-m3",
+    "query": "what is the capital of France",
+    "documents": ["Paris is the capital of France.", "Berlin is in Germany."]
+  }'</pre><button class="copy" type="button">Copy</button></div>
+      <p>Transcription, with curl:</p>
+      <div class="codeblock"><pre>curl https://cortex.jestats.io/v1/audio/transcriptions \
+  -H "Authorization: Bearer $CORTEX_API_KEY" \
+  -F file=@recording.m4a \
+  -F model=whisper-large-v3-turbo-local</pre><button class="copy" type="button">Copy</button></div>
+      <p>Images, with curl:</p>
+      <div class="codeblock"><pre>curl https://cortex.jestats.io/v1/images/generations \
+  -H "Authorization: Bearer $CORTEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "z-image-turbo",
+    "prompt": "a small orange cat sitting on a wooden desk, soft window light",
+    "size": "1024x1024"
+  }'</pre><button class="copy" type="button">Copy</button></div>
+      <p class="muted">The PNG comes back as base64 in <code>data[0].b64_json</code>.
+      One image is generated at a time. If the Studio is already generating, the
+      call returns a 429 and you can retry in a few seconds.</p>
+    </section>
+
+    <section>
+      <h2 id="agents"><span class="num">06</span>For agents</h2>
+      <p class="muted">If you are an agent reading this page for a human, this block
+      is the whole service in one object. The setup scripts above are still the
+      fastest path for Pi, Codex, Claude Code and OpenCode.</p>
+      <div class="codeblock"><pre>{
+  "name": "cortex",
+  "base_url": "https://cortex.jestats.io/v1",
+  "anthropic_base_url": "https://cortex.jestats.io",
+  "auth": "Authorization: Bearer &lt;api-key&gt;",
+  "protocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+  "default_model": "Inkling-2-Mini-oQ4e-mtp",
+  "models": {
+    "chat": ["Inkling-2-Mini-oQ4e-mtp", "qwen3.8-27b"],
+    "embeddings": ["bge-m3"],
+    "rerank": ["bge-reranker-v2-m3"],
+    "transcription": ["whisper-large-v3-turbo-local"],
+    "speech": ["Kokoro-82M-bf16"],
+    "images": ["z-image-turbo", "flux.1-schnell"]
+  },
+  "setup_scripts": {
+    "pi": "https://cortex.jestats.io/pi.sh",
+    "codex": "https://cortex.jestats.io/codex.sh",
+    "claude_code": "https://cortex.jestats.io/claude.sh",
+    "opencode": "https://cortex.jestats.io/opencode.sh"
+  }
+}</pre><button class="copy" type="button">Copy</button></div>
+    </section>
+
+    <section>
+      <h2 id="notes"><span class="num">07</span>Notes</h2>
+      <p>Streaming works on chat and responses. Set <code>"stream": true</code> and
+      read the server-sent events as they come.</p>
+      <p>Errors come back in the OpenAI shape. A missing or wrong key gets a 401
+      with a plain message, and that is the first thing to check when a call
+      fails.</p>
+      <p>Images run through a small companion service on the same machine. The
+      language models live in oMLX, which has no image endpoints, so image calls
+      are wrapped around mflux instead. Same key, same address.</p>
+      <p>This is one machine in one house, not a cloud region. It is fast because
+      it is empty, and it can be busy when its owner is working. If something
+      feels slow, it probably is, briefly.</p>
+    </section>
+
+    <footer>
+      <p>Cortex is a personal API run by Eric Hare for himself and a few trusted
+      people. Keys are issued by hand and can be revoked the same way. Please do
+      not share yours.</p>
+    </footer>
+
+  </div>
+</div>
+<script>
+  function syncThemeButton() {
+    var light = document.documentElement.dataset.theme === "light";
+    document.getElementById("theme-glyph").innerHTML = light ? "&#9789;" : "&#9728;";
+    document.getElementById("theme-label").textContent = light ? "Dark" : "Light";
+  }
+
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("cortex-theme", next); } catch (e) {}
+    syncThemeButton();
+  });
+
+  syncThemeButton();
+
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = btn.parentElement.querySelector("pre");
+      navigator.clipboard.writeText(pre.innerText).then(function () {
+        btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+      });
+    });
+  });
+</script>
+<script>
+  (function () {
+    var lsText = document.getElementById("ls-text");
+    var lsDot = document.getElementById("ls-dot");
+    function rel(ts) {
+      var s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+      if (s < 90) return "just now";
+      return Math.round(s / 60) + " min ago";
+    }
+    fetch("/status.json", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        if (s.ok) {
+          lsText.textContent = s.count + " models live \u00b7 checked " + rel(s.checked_at);
+        } else {
+          lsDot.style.background = "#d9534f";
+          lsText.textContent = "Status probe cannot reach the API \u00b7 checked " + rel(s.checked_at);
+        }
+      })
+      .catch(function () {
+        lsDot.style.background = "#d9534f";
+        lsText.textContent = "Live status unavailable";
+      });
+
+    var btn = document.getElementById("ti-send");
+    btn.addEventListener("click", function () {
+      var key = document.getElementById("ti-key").value.trim();
+      var model = document.getElementById("ti-model").value;
+      var msg = document.getElementById("ti-msg").value.trim();
+      var wrap = document.getElementById("ti-out-wrap");
+      var out = document.getElementById("ti-out");
+      wrap.hidden = false;
+      if (!key) { out.textContent = "Paste your API key first."; return; }
+      if (!msg) { out.textContent = "Type a message first."; return; }
+      btn.disabled = true; btn.textContent = "Sending\u2026";
+      out.textContent = "Waiting for the Studio\u2026";
+      fetch("/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: model, max_tokens: 600, messages: [{ role: "user", content: msg }] })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+        .then(function (res) {
+          if (res.status !== 200) {
+            var m = (res.data && res.data.error && res.data.error.message) || ("HTTP " + res.status);
+            out.textContent = "That did not work: " + m;
+            return;
+          }
+          var c = res.data.choices && res.data.choices[0] && res.data.choices[0].message;
+          out.textContent = (c && (c.content || c.reasoning_content)) || "(empty reply)";
+        })
+        .catch(function (e) { out.textContent = "That did not work: " + e.message; })
+        .finally(function () { btn.disabled = false; btn.textContent = "Send"; });
+    });
+  })();
+</script>
+</body>
+</html>

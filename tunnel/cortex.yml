@@ -1,0 +1,40 @@
+tunnel: 26df95d5-e263-4485-b374-469c7ebc0acc
+credentials-file: /Users/erichare/.cloudflared/26df95d5-e263-4485-b374-469c7ebc0acc.json
+
+ingress:
+  - hostname: cortex.jestats.io
+    path: '^/$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/(pi|codex|claude|opencode)\.sh$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/favicon\.svg$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/og-image\.png$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/status\.json$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/voices/[A-Za-z0-9_-]+\.mp3$'
+    service: http://127.0.0.1:8787
+  - hostname: cortex.jestats.io
+    path: '^/v1/images/generations$'
+    service: http://127.0.0.1:8790
+  - hostname: cortex.jestats.io
+    path: '^/v1/(models|chat/completions|completions|embeddings|responses|messages(/count_tokens)?|rerank|audio/(transcriptions|speech|voices|process))$'
+    service: http://127.0.0.1:8000
+  - hostname: cortex-admin.jestats.io
+    path: '^/admin/auto-login(/|;|$)'
+    service: http_status:404
+  - hostname: cortex-admin.jestats.io
+    service: http://127.0.0.1:8000
+    originRequest:
+      access:
+        required: true
+        teamName: jestats
+        audTag:
+          - 0f03abcca7fb94b051b65272765968060357c874a23fd975950417373700d836
+  - service: http_status:404
