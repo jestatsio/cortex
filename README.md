@@ -64,6 +64,7 @@ key and never carry one.
 
 - `page/status.json`, rewritten by the probe every four minutes.
 - `page/voices/*.mp3`, Kokoro samples. Regenerate with `page/gen_voices.py`.
+- `page/og-image.png`, the link-preview card, rendered from `page/og-image.svg`.
 
 ## Not in this repo
 
