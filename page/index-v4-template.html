@@ -313,7 +313,7 @@
       <div class="row"><span class="k">Storage</span><span class="v">8 TB</span></div>
       <div class="row"><span class="k">Default context</span><span class="v">1M tokens</span></div>
       <div class="row"><span class="k">Speed, measured</span><span class="v">120 tok/s</span></div>
-      <div class="row"><span class="k">Models loaded</span><span class="v">6 at once</span></div>
+      <div class="row"><span class="k">Models loaded</span><span class="v">7 at once</span></div>
     </div>
     <p class="livestatus"><span class="dot" id="ls-dot"></span><span id="ls-text">Checking live status...</span></p>
     <nav>
@@ -466,6 +466,7 @@ env_key = "CORTEX_API_KEY"</pre><button class="copy" type="button">Copy</button>
         <tr><th></th><th>Model</th><th>Context</th><th>Use it for</th></tr>
         <tr><td><span class="chip"><span class="mono-letter">In</span></span></td><td class="model">Inkling-2-Mini-oQ4e-mtp</td><td>1M tokens<div class="ctxbar"><span style="width:100%"></span></div></td><td>The default. Chat and coding.</td></tr>
         <tr><td><span class="chip">%%QWEN%%</span></td><td class="model">qwen3.8-27b</td><td>256K tokens<div class="ctxbar"><span style="width:25%"></span></div></td><td>A larger Qwen for chat.</td></tr>
+        <tr><td><span class="chip">%%QWEN%%</span></td><td class="model">Qwen3-VL-32B-Instruct-4bit</td><td></td><td>Vision. Chat with images.</td></tr>
         <tr><td><span class="chip"><span class="mono-letter">B</span></span></td><td class="model">bge-m3</td><td>8K tokens<div class="ctxbar"><span style="width:2%"></span></div></td><td>Embeddings, 1024 dimensions.</td></tr>
         <tr><td><span class="chip"><span class="mono-letter">B</span></span></td><td class="model">bge-reranker-v2-m3</td><td></td><td>Reranking.</td></tr>
         <tr><td><span class="chip">%%OPENAI%%</span></td><td class="model">whisper-large-v3-turbo-local</td><td></td><td>Speech to text.</td></tr>
